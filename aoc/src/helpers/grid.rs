@@ -1,6 +1,6 @@
 use crate::helpers::point::Point;
 use colored::Colorize;
-use std::{cell::RefCell, collections::HashSet, fmt::Display};
+use std::{cell::RefCell, collections::HashSet, fmt::Display, mem::replace};
 
 /// 2D Grid of data points
 pub struct GridInput {
@@ -57,6 +57,11 @@ impl GridInput {
     pub fn is_marked(&self, point: Point) -> bool {
         self.highlighted.borrow().contains(&point)
     }
+    /// Remove all highlighting, returning the previously
+    /// highlighted points
+    pub fn consume_marks(&self) -> HashSet<Point> {
+        self.highlighted.replace(HashSet::new())
+    }
     /// Get the height of the puzzle grid
     pub fn height(&self) -> usize {
         self.height
@@ -99,6 +104,13 @@ impl GridInput {
         let x = usize::try_from(point.x).ok()?;
         let y = usize::try_from(point.y).ok()?;
         self.cells.get(y)?.get(x).copied()
+    }
+    /// Update the puzzle grid data point, returns the old value if available
+    pub fn set(&mut self, point: Point, value: char) -> Option<char> {
+        let x = usize::try_from(point.x).ok()?;
+        let y = usize::try_from(point.y).ok()?;
+        let cell = self.cells.get_mut(y)?.get_mut(x)?;
+        Some(replace(cell, value))
     }
 }
 
@@ -155,5 +167,13 @@ mod test {
         }
         println!("{map}"); // show map with marked datapoints
         assert!(map.is_marked(Point::new(2, 0)))
+    }
+    #[test]
+    fn update_grid_point() {
+        let mut map = get_test_input();
+        let point = Point::new(6, 2);
+        assert_eq!(map.get(point), Some('u'));
+        map.set(point, 'q');
+        assert_eq!(map.get(point), Some('q'));
     }
 }
