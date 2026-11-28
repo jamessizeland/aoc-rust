@@ -1,34 +1,58 @@
 use aoc::prelude::*;
+
+fn is_removeable(grid: &GridInput, point: Point) -> bool {
+    let mut num_rolls = 0;
+    for (_, value) in grid.neighbours_extended(point) {
+        if value == '@' {
+            num_rolls += 1;
+        }
+        if num_rolls >= 4 {
+            break; // too many rolls
+        }
+    }
+    num_rolls < 4
+}
+
 #[allow(unused)]
 fn part_a(input: &Input) -> Result<usize> {
     let mut output = 0;
-    let map = input.to_grid();
-    for (point, value) in map.iter() {
+    let grid = input.to_grid();
+    for (point, value) in grid.iter() {
         if value != '@' {
             continue; // only count if this is a roll space
         }
-        let mut num_rolls = 0;
-        for (_, value) in map.neighbours_extended(point) {
-            if value == '@' {
-                num_rolls += 1;
-            }
-            if num_rolls >= 4 {
-                break; // too many rolls
-            }
-        }
-        if num_rolls < 4 {
-            map.mark(point);
+        if is_removeable(&grid, point) {
+            grid.mark(point);
             output += 1;
         }
     }
-    println!("{map}");
+    println!("{grid}");
     Ok(output)
 }
 #[allow(unused)]
 fn part_b(input: &Input) -> Result<usize> {
     let mut output = 0;
-    for line in input.lines() {
-        println!("{}", line);
+    let mut grid = input.to_grid();
+    loop {
+        let mut removeable = 0;
+        for (point, value) in grid.iter() {
+            if value != '@' {
+                continue; // only count if this is a roll space
+            }
+            if is_removeable(&grid, point) {
+                grid.mark(point);
+                removeable += 1;
+            }
+        }
+        println!("removeable: {removeable}");
+        println!("{grid}");
+        if removeable == 0 {
+            break;
+        }
+        output += removeable;
+        for point in grid.consume_marks() {
+            grid.set(point, '.'); // update the grid to go again.
+        }
     }
     Ok(output)
 }
@@ -53,7 +77,6 @@ mod test {
     fn test_part_b() {
         let input = Input::from_literal(INPUT);
         let result = part_b(&input).unwrap();
-        assert_eq!(result, 0);
-        todo!("set up test");
+        assert_eq!(result, 43);
     }
 }
