@@ -226,6 +226,7 @@ mod template {
                 #[cfg(test)]
                 mod test {
                     use super::*;
+                    use pretty_assertions::assert_eq;
                     const INPUT: &str = #example_input;
                     #part_a_test
                     #part_b_test
