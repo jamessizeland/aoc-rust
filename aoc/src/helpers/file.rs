@@ -23,9 +23,7 @@ impl Input {
         let text = get_puzzle_input();
         Self { text }
     }
-}
 
-impl Input {
     /// Convert this input to a GridInput
     pub fn to_grid(&self) -> GridInput {
         GridInput::new(&self.text)

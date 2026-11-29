@@ -1,11 +1,14 @@
-use anyhow::Result;
+use anyhow::{Context, Result, anyhow};
 use colored::*;
 use regex::Regex;
-use std::sync::OnceLock;
+use std::{
+    ops::{Range, RangeInclusive},
+    sync::OnceLock,
+};
 
-/// Extracts all signed integers from a string.
+/// Extracts all signed integers from a string (isize).
 /// Example: "x=10, y=-5" -> [10, -5]
-pub fn extract_numbers(input: &str) -> Vec<isize> {
+pub fn extract_ints(input: &str) -> Vec<isize> {
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| Regex::new(r"-?\d+").unwrap());
 
@@ -14,8 +17,8 @@ pub fn extract_numbers(input: &str) -> Vec<isize> {
         .collect()
 }
 
-/// Same as above, but for unsigned integers (u64).
-pub fn extract_u64s(input: &str) -> Vec<u64> {
+/// Extract all unsigned integers from a string (usize).
+pub fn extract_uints(input: &str) -> Vec<usize> {
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| Regex::new(r"\d+").unwrap());
 
@@ -24,8 +27,29 @@ pub fn extract_u64s(input: &str) -> Vec<u64> {
         .collect()
 }
 
+fn parse_bounds(input: &str) -> Result<(usize, usize)> {
+    let (start, end) = input
+        .trim()
+        .split_once('-')
+        .with_context(|| format!("expected start-end range, found: {input}"))?;
+    let start = start
+        .trim()
+        .parse()
+        .with_context(|| format!("invalid range start: {start}"))?;
+    let end = end
+        .trim()
+        .parse()
+        .with_context(|| format!("invalid range end: {end}"))?;
+    if start > end {
+        return Err(anyhow!(
+            "range start cannot be after range end, found {input}"
+        ));
+    }
+    Ok((start, end))
+}
+
 pub trait ParseOps {
-    /// A trait to allow parsing directly on strings
+    /// Parsing to a list of numbers
     /// Usage: "10, -5".nums() -> vec![10,-5]
     fn nums(&self) -> Vec<isize>;
 
@@ -35,11 +59,19 @@ pub trait ParseOps {
 
     /// Paint the specified indexes RED.
     fn colour_by_index(&self, indexes: &[usize]) -> String;
+
+    /// Parse to an exclusive Range.
+    /// Usage: "12-200".to_range() -> Range::from(12..200)
+    fn to_range(&self) -> Result<Range<usize>>;
+
+    /// Parse to an inclusive Range.
+    /// Usage: "12-200".to_inclusive_range() -> Range::from(12..=200)
+    fn to_inclusive_range(&self) -> Result<RangeInclusive<usize>>;
 }
 
 impl ParseOps for str {
     fn nums(&self) -> Vec<isize> {
-        extract_numbers(self)
+        extract_ints(self)
     }
 
     fn digits(&self) -> Vec<u32> {
@@ -59,6 +91,16 @@ impl ParseOps for str {
         }
 
         output
+    }
+
+    fn to_range(&self) -> Result<Range<usize>> {
+        let (start, end) = parse_bounds(self)?;
+        Ok(start..end)
+    }
+
+    fn to_inclusive_range(&self) -> Result<RangeInclusive<usize>> {
+        let (start, end) = parse_bounds(self)?;
+        Ok(start..=end)
     }
 }
 
