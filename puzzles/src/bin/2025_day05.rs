@@ -2,21 +2,13 @@ use std::ops::RangeInclusive;
 
 use aoc::prelude::*;
 
-fn parse_inclusive_range(input: &str) -> RangeInclusive<u64> {
-    let numbers = extract_u64s(input);
-    if numbers.len() != 2 {
-        panic!("expected 2 numbers, found {}", numbers.len());
-    }
-    RangeInclusive::from(numbers[0]..=numbers[1])
-}
-
-fn parse_input(input: &Input) -> (Vec<RangeInclusive<u64>>, &str) {
+fn parse_input(input: &Input) -> (Vec<RangeInclusive<usize>>, &str) {
     let groups = input.groups();
     let fresh_ranges = groups.get(0).unwrap();
     let ids = groups.get(1).unwrap();
     let mut ranges: Vec<RangeInclusive<_>> = Vec::new();
     for line in fresh_ranges.lines() {
-        ranges.push(parse_inclusive_range(line));
+        ranges.push(line.to_inclusive_range().unwrap());
     }
     (ranges, ids)
 }
