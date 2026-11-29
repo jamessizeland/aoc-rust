@@ -1,4 +1,4 @@
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result, anyhow, bail};
 use colored::*;
 use regex::Regex;
 use std::{
@@ -50,22 +50,22 @@ fn parse_bounds(input: &str) -> Result<(usize, usize)> {
 
 pub trait ParseOps {
     /// Parsing to a list of numbers
-    /// Usage: "10, -5".nums() -> vec![10,-5]
+    /// Usage: `"10, -5".nums() -> vec![10,-5]`
     fn nums(&self) -> Vec<isize>;
 
     /// Split into individual characters
-    /// Usage: "12345".digits() -> vec![1,2,3,4,5]
+    /// Usage: `"12345".digits() -> vec![1,2,3,4,5]`
     fn digits(&self) -> Vec<u32>;
 
     /// Paint the specified indexes RED.
     fn colour_by_index(&self, indexes: &[usize]) -> String;
 
     /// Parse to an exclusive Range.
-    /// Usage: "12-200".to_range() -> Range::from(12..200)
+    /// Usage: `"12-200".to_range() -> 12..200`
     fn to_range(&self) -> Result<Range<usize>>;
 
     /// Parse to an inclusive Range.
-    /// Usage: "12-200".to_inclusive_range() -> Range::from(12..=200)
+    /// Usage: `"12-200".to_inclusive_range() -> 12..=200`
     fn to_inclusive_range(&self) -> Result<RangeInclusive<usize>>;
 }
 
@@ -112,5 +112,46 @@ pub trait CombineOps {
 impl CombineOps for (u32, u32) {
     fn combine(&self) -> Result<usize> {
         Ok(format!("{}{}", self.0, self.1).parse()?)
+    }
+}
+
+pub trait TransformOps {
+    /// Transpose a 2D array
+    fn transpose(self) -> Result<Self>
+    where
+        Self: Sized;
+}
+
+impl<T> TransformOps for Vec<Vec<T>> {
+    fn transpose(self) -> Result<Self> {
+        let Some(first_row) = self.first() else {
+            return Err(anyhow!("Cannot transpose a zero dimension grid"));
+        };
+        let no_columns = first_row.len();
+        if self.iter().any(|row| row.len() != no_columns) {
+            bail!("cannot transpose grid with inconsistent row lengths");
+        }
+
+        let mut transposed: Vec<Vec<T>> = (0..no_columns)
+            .map(|_| Vec::with_capacity(self.len()))
+            .collect();
+
+        for row in self {
+            for (col_idx, item) in row.into_iter().enumerate() {
+                transposed[col_idx].push(item);
+            }
+        }
+        Ok(transposed)
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use crate::prelude::*;
+    #[test]
+    fn transpose_grid() {
+        let input = vec![vec![1, 2, 3], vec![4, 5, 6]];
+        let result = input.transpose().unwrap();
+        assert_eq!(vec![vec![1, 4], vec![2, 5], vec![3, 6]], result);
     }
 }
