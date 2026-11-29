@@ -210,6 +210,7 @@ mod template {
             let part_a_test = puzzle_test_template("a");
             let part_b_test = puzzle_test_template("b");
             let code = prettyplease::unparse(&syn::parse2(quote! {
+                // #![allow(unused)]
                 use aoc::prelude::*;
                 #[allow(unused)]
                 #part_a_fn
