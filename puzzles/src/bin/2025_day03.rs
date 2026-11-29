@@ -53,6 +53,7 @@ fn main() {
 #[cfg(test)]
 mod test {
     use super::*;
+    use pretty_assertions::assert_eq;
     const INPUT: &str = "987654321111111
 811111111111119
 234234234234278

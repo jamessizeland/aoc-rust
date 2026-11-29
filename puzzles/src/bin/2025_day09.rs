@@ -16,15 +16,16 @@ fn part_b(input: &Input) -> Result<usize> {
     Ok(output)
 }
 fn main() {
-    let input = Input::from_puzzle();
+    let input = &Input::from_puzzle();
     #[cfg(feature = "a")]
-    println!("part a: {}", part_a(&input).unwrap());
+    println!("part a: {}", part_a(input).unwrap());
     #[cfg(feature = "b")]
-    println!("part b: {}", part_b(&input).unwrap());
+    println!("part b: {}", part_b(input).unwrap());
 }
 #[cfg(test)]
 mod test {
     use super::*;
+    use pretty_assertions::assert_eq;
     const INPUT: &str = "7,1\n11,1\n11,7\n9,7\n9,5\n2,5\n2,3\n7,3";
     #[test]
     fn test_part_a() {

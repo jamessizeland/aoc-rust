@@ -6,7 +6,7 @@ enum Calculation {
     Sum(Vec<usize>),
 }
 
-fn parse_input(input: &Input) -> Result<Vec<Calculation>> {
+fn parse_input(input: &Input) -> Result<(Vec<Vec<usize>>, Vec<&str>)> {
     let mut grid: Vec<Vec<usize>> = Vec::new();
     let mut signs: Option<Vec<&str>> = None;
     for line in input.lines() {
@@ -19,8 +19,12 @@ fn parse_input(input: &Input) -> Result<Vec<Calculation>> {
         }
     }
     let Some(signs) = signs else {
-        panic!("expected to find signs");
+        bail!("expected to find signs")
     };
+    Ok((grid, signs))
+}
+
+fn convert_calcs(grid: Vec<Vec<usize>>, signs: Vec<&str>) -> Result<Vec<Calculation>> {
     Ok(grid
         .transpose()?
         .into_iter()
@@ -33,10 +37,8 @@ fn parse_input(input: &Input) -> Result<Vec<Calculation>> {
         .collect())
 }
 
-#[allow(unused)]
-fn part_a(input: &Input) -> Result<usize> {
+fn consume_calcs(calcs: Vec<Calculation>) -> usize {
     let mut output = 0;
-    let calcs = parse_input(input)?;
     for calc in calcs {
         output += match calc {
             Calculation::Multiply(items) => {
@@ -46,16 +48,20 @@ fn part_a(input: &Input) -> Result<usize> {
             Calculation::Sum(items) => items.into_iter().sum(),
         };
     }
+    output
+}
 
-    Ok(output)
+#[allow(unused)]
+fn part_a(input: &Input) -> Result<usize> {
+    let (grid, signs) = parse_input(input)?;
+    let calcs = convert_calcs(grid, signs)?;
+    Ok(consume_calcs(calcs))
 }
 #[allow(unused)]
 fn part_b(input: &Input) -> Result<usize> {
-    let mut output = 0;
-    for line in input.lines() {
-        println!("{}", line);
-    }
-    Ok(output)
+    let (grid, signs) = parse_input(input)?;
+    let calcs = convert_calcs(grid, signs)?;
+    Ok(consume_calcs(calcs))
 }
 fn main() {
     let input = Input::from_puzzle();
@@ -67,6 +73,7 @@ fn main() {
 #[cfg(test)]
 mod test {
     use super::*;
+    use pretty_assertions::assert_eq;
     const INPUT: &str = "123 328  51 64\n 45 64  387 23\n  6 98  215 314\n*   +   *   +  ";
     #[test]
     fn test_part_a() {
@@ -78,7 +85,6 @@ mod test {
     fn test_part_b() {
         let input = Input::from_literal(INPUT);
         let result = part_b(&input).unwrap();
-        assert_eq!(result, 0);
-        todo!("set up test");
+        assert_eq!(result, 3263827);
     }
 }

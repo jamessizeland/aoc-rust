@@ -72,6 +72,7 @@ fn main() {
 #[cfg(test)]
 mod test {
     use super::*;
+    use pretty_assertions::assert_eq;
     const INPUT: &str = "L68
 L30
 R48
