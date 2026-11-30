@@ -74,6 +74,11 @@ impl GridInput {
     pub fn get_digit(&self, point: Point) -> Option<u32> {
         self.get(point).and_then(|val| val.to_digit(10))
     }
+    /// Find the first instance of an element in the puzzle grid.
+    pub fn find(&self, element: char) -> Option<Point> {
+        self.iter()
+            .find_map(|(point, val)| if val == element { Some(point) } else { None })
+    }
     /// Returns an iterator over the slice.
     /// The iterator yields all items from start to end.
     pub fn iter(&self) -> impl Iterator<Item = (Point, char)> + '_ {
