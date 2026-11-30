@@ -9,7 +9,7 @@ const START: char = 'S';
 
 #[allow(unused)]
 fn part_a(input: &Input) -> Result<usize> {
-    let frame = Frame::new(Some(1))?;
+    // let frame = Frame::new(None)?;
     let mut output = 0;
     let mut grid = input.to_grid();
     let start = grid.find(START).expect("couldn't find start");
@@ -38,15 +38,38 @@ fn part_a(input: &Input) -> Result<usize> {
                 Some(other) => panic!("unexpected '{other}'"),
             }
         }
-        frame.draw(&grid)?;
+        // if !frame.draw(&grid)? {
+        //     break;
+        // };
     }
     Ok(output)
 }
 #[allow(unused)]
 fn part_b(input: &Input) -> Result<usize> {
-    let mut output = 0;
-    for line in input.lines() {
-        println!("{}", line);
+    let mut output = 1;
+    let grid = input.to_grid();
+    let start = grid.find(START).expect("couldn't find start");
+    // this method is too brute force.  What other options do we have?
+    let mut timelines = Vec::with_capacity(100_000_000);
+    let mut y = start.y;
+    timelines.push(start.x);
+    'outer: for y in 1..grid.height() as _ {
+        let beam_list = timelines.drain(..).collect_vec();
+        for x in beam_list {
+            let point = Point { x, y };
+            match grid.get(point) {
+                None => break 'outer, // hit the edge, stop
+                Some(EMPTY) => timelines.push(point.x),
+                Some(SPLITTER) => {
+                    output += 1;
+                    for point in [point.left(), point.right()] {
+                        timelines.push(point.x);
+                    }
+                }
+                Some(other) => panic!("unexpected '{other}'"),
+            }
+        }
+        // println!("no. timelines: {}", timelines.len());
     }
     Ok(output)
 }
@@ -72,7 +95,6 @@ mod test {
     fn test_part_b() {
         let input = Input::from_literal(INPUT);
         let result = part_b(&input).unwrap();
-        assert_eq!(result, 0);
-        todo!("set up test");
+        assert_eq!(result, 40);
     }
 }
