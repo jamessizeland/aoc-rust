@@ -1,6 +1,7 @@
 use itertools::Itertools as _;
 
 mod helpers {
+    pub mod display;
     pub mod file;
     pub mod grid;
     pub mod parsing;
@@ -13,6 +14,7 @@ pub mod prelude {
     use super::helpers;
     pub use anyhow::{Result, anyhow, bail};
     pub use colored::*;
+    pub use helpers::display::*;
     pub use helpers::file::*;
     pub use helpers::grid::*;
     pub use helpers::parsing::*;
