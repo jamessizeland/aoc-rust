@@ -3,19 +3,19 @@ use std::ops::Add;
 /// Single point within a Grid
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Point {
-    pub x: isize,
-    pub y: isize,
+    pub x: i16,
+    pub y: i16,
 }
 
 impl Point {
     pub fn new(x: usize, y: usize) -> Self {
         Self {
-            x: x as isize,
-            y: y as isize,
+            x: x as i16,
+            y: y as i16,
         }
     }
 
-    pub fn vector(x: isize, y: isize) -> Self {
+    pub fn vector(x: i16, y: i16) -> Self {
         Self { x, y }
     }
 
