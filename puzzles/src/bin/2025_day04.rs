@@ -31,6 +31,7 @@ fn part_a(input: &Input) -> Result<usize> {
 }
 #[allow(unused)]
 fn part_b(input: &Input) -> Result<usize> {
+    let frame = Frame::new(Some(2))?;
     let mut output = 0;
     let mut grid = input.to_grid();
     loop {
@@ -45,7 +46,9 @@ fn part_b(input: &Input) -> Result<usize> {
             }
         }
         println!("removeable: {removeable}");
-        println!("{grid}");
+        if !frame.draw(&grid)? {
+            break;
+        }
         if removeable == 0 {
             break;
         }
