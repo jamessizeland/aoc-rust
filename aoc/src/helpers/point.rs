@@ -44,6 +44,21 @@ impl Point {
     }
 }
 
+impl Point {
+    pub fn up(self) -> Self {
+        self + UP
+    }
+    pub fn down(self) -> Self {
+        self + DOWN
+    }
+    pub fn left(self) -> Self {
+        self + LEFT
+    }
+    pub fn right(self) -> Self {
+        self + RIGHT
+    }
+}
+
 // Allows generic addition: Point + Point
 impl Add for Point {
     type Output = Self;
