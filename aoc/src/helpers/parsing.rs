@@ -115,6 +115,12 @@ impl CombineOps for (u32, u32) {
     }
 }
 
+impl CombineOps for &Vec<usize> {
+    fn combine(&self) -> Result<usize> {
+        Ok(self.into_iter().fold(0usize, |acc, d| acc * 10 + d))
+    }
+}
+
 pub trait TransformOps {
     /// Transpose a 2D array
     fn transpose(self) -> Result<Self>

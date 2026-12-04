@@ -1,4 +1,4 @@
-use std::ops::Add;
+use std::ops::{Add, Sub};
 
 /// Single point within a Grid
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -57,6 +57,12 @@ impl Point {
     pub fn right(self) -> Self {
         self + RIGHT
     }
+    pub fn down_by(self, vector: i16) -> Self {
+        self + Point::vector(0, vector)
+    }
+    pub fn right_by(self, vector: i16) -> Self {
+        self + Point::vector(vector, 0)
+    }
 }
 
 // Allows generic addition: Point + Point
@@ -67,6 +73,17 @@ impl Add for Point {
         Self {
             x: self.x + other.x,
             y: self.y + other.y,
+        }
+    }
+}
+
+impl Sub for Point {
+    type Output = Self;
+
+    fn sub(self, rhs: Self) -> Self::Output {
+        Self {
+            x: self.x - rhs.x,
+            y: self.y - rhs.y,
         }
     }
 }

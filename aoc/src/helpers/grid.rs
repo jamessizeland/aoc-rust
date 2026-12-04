@@ -1,6 +1,13 @@
 use crate::helpers::point::Point;
+use anyhow::{Result, bail};
 use colored::Colorize;
-use std::{cell::RefCell, collections::HashSet, fmt::Display, mem::replace};
+use std::{
+    cell::RefCell,
+    collections::HashSet,
+    fmt::Display,
+    mem::replace,
+    ops::{Bound, Range, RangeBounds},
+};
 
 /// 2D Grid of data points
 pub struct GridInput {
@@ -79,15 +86,6 @@ impl GridInput {
         self.iter()
             .find_map(|(point, val)| if val == element { Some(point) } else { None })
     }
-    /// Returns an iterator over the slice.
-    /// The iterator yields all items from start to end.
-    pub fn iter(&self) -> impl Iterator<Item = (Point, char)> + '_ {
-        self.cells.iter().enumerate().flat_map(|(y, row)| {
-            row.iter()
-                .enumerate()
-                .map(move |(x, &ch)| (Point::new(x, y), ch))
-        })
-    }
     /// Iterate through all of the orthogonal neighbouring coordinates of
     /// this point in the puzzle grid.
     pub fn neighbours(&self, point: Point) -> impl Iterator<Item = (Point, char)> + '_ {
@@ -119,6 +117,77 @@ impl GridInput {
     }
 }
 
+impl GridInput {
+    /// Returns an iterator over the slice.
+    /// The iterator yields all items from start to end.
+    pub fn iter(&self) -> impl Iterator<Item = (Point, char)> + '_ {
+        self.cells.iter().enumerate().flat_map(|(y, row)| {
+            row.iter()
+                .enumerate()
+                .map(move |(x, &ch)| (Point::new(x, y), ch))
+        })
+    }
+    /// Returns an iterator over the slice.
+    /// The iterator yields all items in rows, starting from p, to end like so:
+    ///
+    /// ```
+    /// "..p1
+    /// 2345
+    /// 6789"
+    /// ```
+    pub fn iter_after(&self, start: Point) -> Result<impl Iterator<Item = (Point, char)> + '_> {
+        let width = self.width();
+        let height = self.height();
+        if start.x < 0 || start.y < 0 || start.x > width as i16 || start.y > height as i16 {
+            bail!("start is outside of the grid: {start:?}");
+        }
+        let (x, y) = (start.x as usize, start.y as usize);
+        let skip = y * width + x.min(width);
+
+        Ok(self.iter().skip(skip))
+    }
+    fn resolve_range(bounds: impl RangeBounds<usize>, len: usize) -> Range<usize> {
+        let start = match bounds.start_bound() {
+            Bound::Included(&s) => s,
+            Bound::Excluded(&s) => s.saturating_add(1),
+            Bound::Unbounded => 0,
+        };
+
+        let end = match bounds.end_bound() {
+            Bound::Included(&e) => e.saturating_add(1),
+            Bound::Excluded(&e) => e,
+            Bound::Unbounded => len,
+        };
+
+        let start = start.min(len);
+        let end = end.clamp(start, len);
+        start..end
+    }
+    pub fn iter_rect(
+        &self,
+        x_range: impl RangeBounds<usize>,
+        y_range: impl RangeBounds<usize>,
+    ) -> impl Iterator<Item = (Point, char)> + '_ {
+        let y_range = Self::resolve_range(y_range, self.height());
+        let x_bounds = Self::resolve_range(x_range, self.width());
+        let y_start = y_range.start;
+
+        self.cells[y_range]
+            .iter()
+            .enumerate()
+            .flat_map(move |(dy, row)| {
+                let y = y_start + dy;
+                let x_start = x_bounds.start.min(row.len());
+                let x_end = x_bounds.end.min(row.len());
+
+                row[x_start..x_end]
+                    .iter()
+                    .enumerate()
+                    .map(move |(dx, &ch)| (Point::vector((x_start + dx) as i16, y as i16), ch))
+            })
+    }
+}
+
 #[cfg(test)]
 mod test {
     use crate::prelude::*;
@@ -131,54 +200,74 @@ mod test {
 
     #[test]
     fn grid_dimensions() {
-        let map = get_test_input();
-        assert_eq!(map.width, 7);
-        assert_eq!(map.height, 4);
+        let grid = get_test_input();
+        assert_eq!(grid.width, 7);
+        assert_eq!(grid.height, 4);
     }
 
     #[test]
     fn test_inside_grid_point() {
-        let map = get_test_input();
+        let grid = get_test_input();
         let point = Point::new(6, 2);
-        let result = map.get(point);
+        let result = grid.get(point);
         assert_eq!(result, Some('u'))
     }
     #[test]
     fn test_outside_grid_point() {
-        let map = get_test_input();
+        let grid = get_test_input();
         let point = Point::new(6, 99);
-        let result = map.get(point);
+        let result = grid.get(point);
         assert_eq!(result, None)
     }
     #[test]
     fn test_parse_grid_point() {
-        let map = get_test_input();
+        let grid = get_test_input();
         let point = Point::new(2, 3);
-        let result = map.get_digit(point);
+        let result = grid.get_digit(point);
         assert_eq!(result, Some(3))
     }
     #[test]
     fn iterate_over_grid_points() {
-        let map = get_test_input();
-        for (point, _value) in map.iter() {
+        let grid = get_test_input();
+        for (point, _value) in grid.iter() {
             // coordinates should run from (0,0) to (W,H) row by row
-            if map
+            if grid
                 .neighbours(point)
                 .map(|(_point, value)| value)
                 .contains(&'j')
             {
-                map.mark(point);
+                grid.mark(point);
             }
         }
-        println!("{map}"); // show map with marked datapoints
-        assert!(map.is_marked(Point::new(2, 0)))
+        println!("{grid}"); // show map with marked datapoints
+        assert!(grid.is_marked(Point::new(2, 0)))
     }
     #[test]
     fn update_grid_point() {
-        let mut map = get_test_input();
+        let mut grid = get_test_input();
         let point = Point::new(6, 2);
-        assert_eq!(map.get(point), Some('u'));
-        map.set(point, 'q');
-        assert_eq!(map.get(point), Some('q'));
+        assert_eq!(grid.get(point), Some('u'));
+        grid.set(point, 'q');
+        assert_eq!(grid.get(point), Some('q'));
+    }
+    #[test]
+    fn iterate_skipped() {
+        let grid = get_test_input();
+        let start = Point::new(3, 2);
+        let points = grid
+            .iter_after(start)
+            .unwrap()
+            .map(|(_, v)| v)
+            .collect_vec();
+        assert_eq!(
+            vec!['r', 's', 't', 'u', '1', '2', '3', '4', '5', '6', '7'],
+            points
+        );
+    }
+    #[test]
+    fn iterate_rectangle() {
+        let grid = get_test_input();
+        let points = grid.iter_rect(2.., 2..3).map(|(_, v)| v).collect_vec();
+        assert_eq!(vec!['q', 'r', 's', 't', 'u'], points);
     }
 }
