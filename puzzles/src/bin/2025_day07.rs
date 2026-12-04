@@ -1,4 +1,8 @@
-use std::collections::HashSet;
+//! Pachinko machine problem
+//!
+//! This is a Directed Acyclic Graph (DAG) problem.
+
+use std::collections::{HashMap, HashSet};
 
 use aoc::prelude::*;
 
@@ -9,7 +13,7 @@ const START: char = 'S';
 
 #[allow(unused)]
 fn part_a(input: &Input) -> Result<usize> {
-    // let frame = Frame::new(None)?;
+    let frame = Frame::new(Some(1))?;
     let mut output = 0;
     let mut grid = input.to_grid();
     let start = grid.find(START).expect("couldn't find start");
@@ -23,14 +27,13 @@ fn part_a(input: &Input) -> Result<usize> {
                 None => break 'outer, // hit the edge, stop
                 Some(EMPTY) => {
                     grid.set(point, BEAM);
-                    grid.mark(point);
                     beams.insert(point);
                 }
                 Some(SPLITTER) => {
                     output += 1;
                     for point in [point.left(), point.right()] {
                         grid.set(point, BEAM);
-                        grid.mark(point);
+
                         beams.insert(point);
                     }
                 }
@@ -38,41 +41,52 @@ fn part_a(input: &Input) -> Result<usize> {
                 Some(other) => panic!("unexpected '{other}'"),
             }
         }
-        // if !frame.draw(&grid)? {
-        //     break;
-        // };
+        if !frame.draw(&grid)? {
+            break;
+        }
     }
     Ok(output)
 }
+
 #[allow(unused)]
 fn part_b(input: &Input) -> Result<usize> {
     let mut output = 1;
     let grid = input.to_grid();
     let start = grid.find(START).expect("couldn't find start");
-    // this method is too brute force.  What other options do we have?
-    let mut timelines = Vec::with_capacity(100_000_000);
-    let mut y = start.y;
-    timelines.push(start.x);
-    'outer: for y in 1..grid.height() as _ {
-        let beam_list = timelines.drain(..).collect_vec();
-        for x in beam_list {
-            let point = Point { x, y };
+    let mut current_row = HashMap::from([(start.x, 1)]);
+    let mut next_row = HashMap::new();
+    for y in start.y..grid.height() as i16 - 1 {
+        next_row.clear();
+        for (&x, &ways) in &current_row {
+            let point = Point::vector(x, y).down();
             match grid.get(point) {
-                None => break 'outer, // hit the edge, stop
-                Some(EMPTY) => timelines.push(point.x),
+                None => (),
+                Some(EMPTY) => {
+                    *next_row.entry(point.x).or_default() += ways;
+                }
                 Some(SPLITTER) => {
-                    output += 1;
                     for point in [point.left(), point.right()] {
-                        timelines.push(point.x);
+                        if grid.get(point).is_some() {
+                            // check still inside grid
+                            *next_row.entry(point.x).or_default() += ways;
+                        }
                     }
                 }
                 Some(other) => panic!("unexpected '{other}'"),
             }
         }
-        // println!("no. timelines: {}", timelines.len());
+        std::mem::swap(&mut current_row, &mut next_row);
     }
-    Ok(output)
+    output = current_row.values().sum();
+    Ok(output as usize)
 }
+
+//       x
+//     /  \
+//    x    x
+//   / \  / \
+//  x  x x   x
+
 fn main() {
     let input = &Input::from_puzzle();
     #[cfg(feature = "a")]

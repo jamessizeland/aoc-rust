@@ -35,10 +35,29 @@ fn part_b(input: &Input) -> Result<usize> {
     let mut output = 0;
     for line in input.lines() {
         let digits = line.digits();
-        let mut largest_joltage = 0;
-        let mut refs: [usize; 12] = [0; 12]; // indexes of largest joltage combo
-        println!("{} -> {largest_joltage}", line.colour_by_index(&refs));
-        output += largest_joltage;
+        let mut to_remove = digits.len() - 12;
+        let mut stack: Vec<(usize, u32)> = Vec::with_capacity(digits.len());
+        let mut removals = Vec::with_capacity(to_remove);
+
+        for (index, &digit) in digits.iter().enumerate() {
+            while to_remove > 0 {
+                let Some((removed_index, prev)) = stack.pop() else {
+                    break;
+                };
+                if prev > digit {
+                    break;
+                }
+                removals.push(removed_index);
+                to_remove -= 1;
+            }
+            stack.push((index, digit));
+        }
+        while to_remove > 0 {
+            let (removed_idx, _) = stack.pop().unwrap();
+            removals.push(removed_idx);
+            to_remove -= 1;
+        }
+        println!("{}", line.colour_by_index(&removals));
     }
 
     Ok(output)
